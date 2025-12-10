@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/category.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 import '../widgets/category_card.dart';
 import 'meals_screen.dart';
 import 'meal_detail_screen.dart';
+import 'favorites_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -16,11 +18,18 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   List<Category> _categories = [];
   List<Category> _filtered = [];
   bool _loading = true;
+  bool _notificationsEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _checkNotificationsStatus();
+  }
+
+  Future<void> _checkNotificationsStatus() async {
+    final enabled = await NotificationService.areNotificationsEnabled();
+    setState(() => _notificationsEnabled = enabled);
   }
 
   Future<void> _load() async {
@@ -56,16 +65,57 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     }
   }
 
+  Future<void> _toggleNotifications() async {
+    if (_notificationsEnabled) {
+      await NotificationService.disableNotifications();
+    } else {
+      await NotificationService.enableNotifications();
+    }
+    setState(() => _notificationsEnabled = !_notificationsEnabled);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _notificationsEnabled
+              ? 'Нотификациите се вклучени'
+              : 'Нотификациите се исклучени',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Categories'),
+        title: const Text('Категории'),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+              );
+            },
+            icon: const Icon(Icons.favorite),
+            tooltip: 'Омилени јаџа',
+          ),
+          IconButton(
+            onPressed: _toggleNotifications,
+            icon: Icon(
+              _notificationsEnabled
+                  ? Icons.notifications_active
+                  : Icons.notifications_off,
+            ),
+            tooltip: _notificationsEnabled
+                ? 'Исклучи нотификации'
+                : 'Вклучи нотификации',
+          ),
           IconButton(
             onPressed: _openRandom,
             icon: const Icon(Icons.casino),
-            tooltip: 'Random recipe',
+            tooltip: 'Насумичен рецепт',
           ),
         ],
       ),
@@ -78,7 +128,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   child: TextField(
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search),
-                      hintText: 'Search categories',
+                      hintText: 'Пребарувај категории',
                     ),
                     onChanged: _search,
                   ),

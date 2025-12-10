@@ -56,6 +56,10 @@ class ApiService {
     throw Exception('Failed to lookup meal');
   }
 
+  static Future<MealDetail?> fetchMealById(String id) async {
+    return lookupMeal(id);
+  }
+
   static Future<MealDetail?> fetchRandomMeal() async {
     final uri = Uri.parse('$_base/random.php');
     final res = await http.get(uri);
